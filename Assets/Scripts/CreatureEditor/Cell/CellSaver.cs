@@ -8,6 +8,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -94,18 +95,22 @@ public class CellSaver : MonoBehaviour
 		//aqui falla
         if (Load_Stage)
         {
-            Mailman.SendTypedPackage(gameObject.name, "Player", microbe, new string[1] { nameof(MicrobeData) });
-            if (LdStgSndr != "EnterEdit")
-            {
-                //bien llegamos a MicrobeSaver ahora vamos a elimianr ese codigo obsoelto para guardar usando Saver
-                SavedGame game = new SavedGame(planetfat.id, false, Stages.Microbe, microbe.Name, new(), GetDiet(microbe), 0d);
-                Saver.CreateSavefile(microbe.Name, BodyID.FromString(planetfat.id).GetID(), out string NAME);
+			if (Saver.LoadFlags == null)
+				Saver.LoadFlags = new List<string>();
+			Saver.LoadFlags.Add("MicroveSaver");
+			if (LdStgSndr != "EnterEdit")
+			{
+				SavedGame game = new SavedGame(planetfat.id, false, Stages.Microbe, microbe.Name, new(), GetDiet(microbe), 0d);
+				Saver.CreateSavefile(microbe.Name, BodyID.FromString(planetfat.id).GetID(), out string NAME);
 				Saver.SaveGame(game, NAME);
 				Saver.SaveMicrobeRevision(NAME, microbe);
 				Saver.LoadGameComplete(NAME);
 			}
 			else
+			{
+				Saver.SaveMicrobeRevision(Saver.CurrentSaveName, microbe);
 				StageLoader.LoadCurrentStage();
+			}
 		}
         else SceneManager.LoadScene(0); // menu principal
     }
@@ -142,11 +147,12 @@ public class CellSaver : MonoBehaviour
 		if (Load_Stage)
 		{
 			MicrobeData microbe = Saver.TryToLoadLastMicrobeRevision(Saver.CurrentSaveName, out var data) ? data : null;
-
-			Mailman.SendTypedPackage(gameObject.name, "Player", microbe, new string[1] { nameof(MicrobeData) });
+			if (Saver.LoadFlags == null)
+				Saver.LoadFlags = new List<string>();
+			Saver.LoadFlags.Add("MicroveSaver");
+			//Mailman.SendTypedPackage(gameObject.name, "Player", microbe, new string[1] { nameof(MicrobeData) });
 			if (LdStgSndr != "EnterEdit")
 			{
-				//bien llegamos a MicrobeSaver ahora vamos a elimianr ese codigo obsoelto para guardar usando Saver
 				SavedGame game = new SavedGame(planetfat.id, false, Stages.Microbe, microbe.Name, new(), GetDiet(microbe), 0d);
 				Saver.CreateSavefile(microbe.Name, BodyID.FromString(planetfat.id).GetID(), out string NAME);
 				Saver.SaveGame(game, NAME);
@@ -154,7 +160,9 @@ public class CellSaver : MonoBehaviour
 				Saver.LoadGameComplete(NAME);
 			}
 			else
+			{
 				StageLoader.LoadCurrentStage();
+			}
 		}
 		else
 			StageLoader.LoadStage(Stages.MainMenu);

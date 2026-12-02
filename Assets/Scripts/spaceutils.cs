@@ -571,7 +571,7 @@ public static class SpaceUtils
 				d = bodyID.GetCelestialBodyType();
 				body = d switch
 				{
-					CelestialBodyType.Planet => galaxyData.LoadPlanet(bodyID.GetID()),
+					CelestialBodyType.Planet => galaxyData.LoadPlanetOptimized(bodyID.GetID()),
 					CelestialBodyType.Star => galaxyData.LookForStar(bodyID.GetID()),
 					CelestialBodyType.Baricenter => galaxyData.LookForBaricenter(bodyID.GetID()),
 					CelestialBodyType.Nova => galaxyData.LookForNova(bodyID.GetID()),
@@ -589,7 +589,7 @@ public static class SpaceUtils
 				d = bodyID.GetCelestialBodyType();
 				body = d switch
 				{
-					CelestialBodyType.Planet => galaxyData.LoadPlanet(bodyID.GetID()),
+					CelestialBodyType.Planet => galaxyData.LoadPlanetOptimized(bodyID.GetID()),
 					CelestialBodyType.Star => galaxyData.LookForStar(bodyID.GetID()),
 					CelestialBodyType.Baricenter => galaxyData.LookForBaricenter(bodyID.GetID()),
 					CelestialBodyType.Nova => galaxyData.LookForNova(bodyID.GetID()),
@@ -607,7 +607,7 @@ public static class SpaceUtils
 				d = bodyID.GetCelestialBodyType();
 				return  d switch
 				{
-					CelestialBodyType.Planet => galaxyData.LoadPlanet(bodyID.GetID()),
+					CelestialBodyType.Planet => galaxyData.LoadPlanetOptimized(bodyID.GetID()),
 					CelestialBodyType.Star => galaxyData.LookForStar(bodyID.GetID()),
 					CelestialBodyType.Baricenter => galaxyData.LookForBaricenter(bodyID.GetID()),
 					CelestialBodyType.Nova => galaxyData.LookForNova(bodyID.GetID()),
@@ -624,5 +624,75 @@ public static class SpaceUtils
 			public GalObjCollectionID IDS;
 			public Dictionary<GameObject, string> ObjAndIDS;
 		}
+	}
+}
+public static class GalaxyExtentions
+{
+	public static PlanetData LoadPlanetOptimized(this GalaxyData galaxy, ulong chosenID, bool verbose = false)
+	{
+		if (galaxy == null) return null;
+		;
+
+		foreach (var sector in galaxy.SectorPositions)
+		{
+			if (galaxy.isSectorIdsCached(sector))
+			{
+				if (verbose)
+					Debug.Log($"Sector {sector} IDs are cached.");
+				var ids = GalaxyData.ReadPlanetIdsCacheFile(galaxy.GetIDCacheFilePath(sector));
+				if (ids.PlIds == null || ids.PlIds.Length == 0) //los PlanetIdsCacheFile SON structs asi que por eso solo compruebo si el array es null o vacio, no hace falta comprobar el struct en si xd nota para gente usando IAS tontas
+				{
+					if (verbose)
+						Debug.Log($"Sector {sector} cache is empty or null.");
+					continue;
+				}
+				if (!ids.PlIds.Contains(chosenID))
+				{
+					if (verbose)
+						Debug.Log($"Planet ID {chosenID} NOT found in sector {sector} cache.");
+					continue;
+				}
+				else
+				{
+					if (verbose)
+						Debug.Log($"Planet ID {chosenID} found in sector {sector} cache.");
+				}
+				if (verbose)
+					Debug.Log($"Attempting to find planet ID {chosenID} in sector {sector}...");
+				bool found = galaxy.TryToLookForPlanet(chosenID, sector, out var planet);
+				if (verbose)
+					Debug.Log($"TryToLookForPlanet returned: {found}. Planet: {(planet != null ? planet.id : "null")}");
+				if (found) return planet;
+			}
+		}
+#pragma warning disable CS0618 // Disable the warning for obsolete methods because this is a valid use of that method
+		if (galaxy.TryToLookForPlanet(chosenID, out var planetData))
+#pragma warning restore CS0618 // Restore the warning for obsolete methods
+		{
+			if (!verbose)
+				Debug.LogWarning($"Planet ID {chosenID} found in galaxy. using slow search");
+			else
+				Debug.Log($"Planet ID {chosenID} found in galaxy. using slow search");
+			//ya que las caches se generan al iniciar el juego por primera vez
+			//alguna edicion de la galaxia puede hacer que un planeta no se encuentre en la cache y se tenga que buscar de manera lenta
+			//deveria regenerar las Caches de ids para evitar mas lentitud en el futuro y mas en telefonos de gama baja como Nokia g10
+			galaxy.FORCEBuildPlanetIdsCacheForAllSectors();// Forzar la construcción de la caché de IDs de planetas para todos los sectores
+			return planetData;
+		}
+		else
+		{
+			throw new Exception($"ABIOP: 404 Planet ID {chosenID} NOT found in galaxy."); //ABIOP es una parodia de HTTP pero significa "Adaptica Body IO Protocol" y si comparte codigos con HTTP por ser parodia XD;
+		}
+
+	}
+	public static bool TryToLookForPlanetOptimized(this GalaxyData galaxy, ulong chosenID, out PlanetData planetData)
+	{
+		planetData = null;
+		try
+		{
+			planetData = galaxy.LoadPlanetOptimized(chosenID, verbose: false);
+		}
+		 catch (Exception ex) { }
+		return planetData != null;
 	}
 }

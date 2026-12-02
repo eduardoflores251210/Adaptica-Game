@@ -107,7 +107,9 @@ public class StarVisualizer : MonoBehaviour
 		GalaxyData data = null;
 #pragma warning restore IDE0059 // Asignación innecesaria de un valor
 		try { data = GalaxyData.LoadGalaxy(); }
+		
 		catch (Exception e) { Debug.Log(e); yield break; }
+		data.BuildPlanetIdsCacheForAllSectors();
 		Debug.Log("Loaded ");
 		if (data == null) yield break;
 		galaxy = data;

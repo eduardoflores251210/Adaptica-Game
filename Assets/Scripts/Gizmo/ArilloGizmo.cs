@@ -45,7 +45,14 @@ public class ArilloGizmo : MonoBehaviour
 		dragAction.started += ctx => ComenzarArrastre(ctx.control.device);
         dragAction.canceled += ctx => TerminarArrastre();
     }
-    private void ComenzarArrastre(InputDevice Dev)
+    void OnDestroy()
+    {
+        dragAction.started -= ctx => ComenzarArrastre(ctx.control.device);
+        dragAction.canceled -= ctx => TerminarArrastre();
+        pointerPositionAction.Disable();
+        dragAction.Disable();
+	}
+	private void ComenzarArrastre(InputDevice Dev)
     {
 
         Vector2 PointerPos = pointerPositionAction.ReadValue<Vector2>();

@@ -35,6 +35,15 @@ compilado para {Application.platform}
 creado por {Application.companyName}";
 				
 				Debug.Log(VVV);
+
+				//if (DateTime.Now.Month == 4 && DateTime.Now.Day == 1)
+				if (true) //if para pruebas de generacion de versiones random cambiar al otro if para commit y demas
+				{
+					for (int i = 0; i < 5; i++)
+					{
+						Debug.Log($"Version random: {MetaUtils.GenerateRandomVersion(new System.Random())}");
+					}
+				}
 			}
 			[ConsoleCommand("pos")]
 			public static void GetPosition()
@@ -212,8 +221,8 @@ creado por {Application.companyName}";
 			[ConsoleCommand("skipintro")]
 			public static void SkipIntro()
 			{
-				var sc =SceneManager.GetActiveScene();
-				if (sc.name == "MainMenui" )
+				var sc = SceneManager.GetActiveScene();
+				if (sc.name == "MainMenui")
 				{
 					var gOL = sc.GetRootGameObjects();
 					var g = GameObject.FindAnyObjectByType<StartVideoPlayer>();
@@ -221,6 +230,19 @@ creado por {Application.companyName}";
 					{
 						g.Done = true;
 					}
+				}
+				else if (sc.name == "FormationCinematic")
+				{
+					var gOL = sc.GetRootGameObjects();
+					var g = GameObject.FindAnyObjectByType<Adysgsdfhjfdhdfdf>();//si es horrible el nombre pero es lo que hay XD
+					if (g != null)
+					{
+						g.Skip();
+					}
+				}
+				else
+				{
+					Debug.Log("No hay cinemática que saltar");
 				}
 			}
 		}

@@ -361,7 +361,7 @@ public class PartManager : MonoBehaviour
 			label.tooltip = $"Metodo de reproduccion invalido {method} para {RepTyp}";
 		else if (A && B && (!C))
 			label.tooltip = $"Metodo de reproduccion invalido {method} para {RepTyp} Y falta un Genero";
-		else if (!A && B & (!C))
+		else if (A && !B & (!C))
 			label.tooltip = "falta un Genero";
 		else if (C)
 			label.tooltip = "No puede haber dimorfismo si se reproduce de manera sin pareja";

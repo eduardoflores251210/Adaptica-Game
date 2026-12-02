@@ -66,7 +66,7 @@ public class CellController : MonoBehaviour
 #pragma warning restore CS0108 // El miembro oculta el miembro heredado. Falta una contraseña nueva
 	public static Dictionary<CellController, string> CellsAndIDS = new Dictionary<CellController, string>();
 	public static List<CellController> Players = new List<CellController>();
-	Color Normalcolor;
+	[SerializeField]Color Normalcolor;
 	InputActionMap map;
 	private void OnEnable()
 	{
@@ -85,9 +85,16 @@ public class CellController : MonoBehaviour
 
 		moveCursorAction.performed += ctx => MoveCursor(ctx.ReadValue<Vector2>(), ctx.control.device);
 	}
+	public bool isPlayer => !isAI;
 	private void Start()
 	{
+
 		SetupMicrobe();
+		if (isPlayer)
+		{
+			Saver.LoadFlags.Clear();//limpiar las flags de carga para que no se repitan en el futuro
+
+		}
 	}
 
 	private void OnDisable()
@@ -454,6 +461,16 @@ public class CellController : MonoBehaviour
 		cursorPosition = Pointer.current.position.value;
 	}
 	public MicrobeData BaseData;
+
+	enum YDirs
+	{
+		Frente,
+		Izquierda,
+		Derecha,
+		Atras
+	}
+
+
 	/// <summary>
 	/// Configura el/la Microbi@ 
 	/// 
@@ -477,14 +494,24 @@ public class CellController : MonoBehaviour
 			Debug.LogWarning("El Microbio que estas intentando cargar es de una version mas nueva que la del juego, puede que no funcione correctamente");
 			
 		}
-		if (BaseData.DATA_VERSION != -1 && HMail)
+		if (Saver.LoadFlags == null)
+			Saver.LoadFlags = new List<string>();
+
+		if (BaseData.DATA_VERSION != -1)
 			BaseData.RotateMicrobeEuler(new(0, 0, 0));
+		else if (Saver.LoadFlags.Contains("MicroveSaver"))
+		{
+			Debug.Log("MicroveSaver flag detected, rotating microbe ??? degrees");
+			Vector3 ñ =  new Vector3(0,-0,0);
+			Debug.Log("Rotating microbe " + ñ + " degrees");
+			BaseData.RotateMicrobeEuler(ñ);
+
+		}
 		else
 			BaseData.RotateMicrobeEuler(new(0, 180, 0));
 		MeshRenderer renderer = GetComponent<MeshRenderer>();
 		if (renderer == null)
 			renderer = gameObject.AddComponent<MeshRenderer>();
-
 		Material mat = new Material(BaseMat);
 		transform.position = Vector3.zero;
 		// Determinar género si hay ambos disponibles
@@ -518,7 +545,7 @@ public class CellController : MonoBehaviour
 			Normalcolor = BaseData.FemaleColor;
 			partsList = BaseData.PartsF;
 		}
-		else // GéneroBiológico.Male
+		else if (GéneroBiológico.Male == CurrentGen) // GéneroBiológico.Male
 		{
 			Normalcolor = BaseData.MaleColor;
 			partsList = BaseData.PartsM;
@@ -843,6 +870,7 @@ public class CellController : MonoBehaviour
 				CurrentGen = StandartUtilities.StdUtils.Randomness.CoinFlip() ?
 						 GéneroBiológico.Female : // ES UNA NIÑA
 						 GéneroBiológico.Male; // ES UN NIÑO
+				Normalcolor = CurrentGen == GéneroBiológico.Male ? BaseData.MaleColor : BaseData.FemaleColor;
 			}
 
 			

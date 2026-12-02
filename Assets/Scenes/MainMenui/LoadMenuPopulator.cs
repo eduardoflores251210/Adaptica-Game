@@ -197,7 +197,7 @@ public class LoadMenuPopulator : MonoBehaviour
             }
             catch (System.Exception e)
             {
-                Debug.LogError($"Error al leer el archivo {file}: {e.Message}");
+                //Debug.LogError($"Error al leer el archivo {file}: {e.Message}");
             }
 
             //Debug.Log($"{buttonCount} botones creados desde JSONs no vacíos.");

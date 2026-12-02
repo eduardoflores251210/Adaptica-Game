@@ -4,6 +4,7 @@ using AdapticaDebugStuff;
 using StandartUtilities; //Ni me acuerdo que metodos uso de mi libreria estandar de proyectos de Unity pero bueno...
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -176,6 +177,16 @@ namespace SerializableTypes.Space
 			}
 			this.Type = type;
 			this.ID = id;
+		}
+		public static void GetIdDirectly (string a,  out ulong id)
+		{
+			if (a == null)
+				throw new ArgumentException("NULL");
+			if (a.Length < 2)
+			{
+				throw new ArgumentException("Cantidad de caracteres invalida o null,");
+			}
+			id = ulong.Parse(a.Substring(1));
 		}
 		public BodyID(CelestialBodyType type, ulong id)
 		{
@@ -602,7 +613,7 @@ namespace SerializableTypes.Space
 
 	#region PESADO
 	// ========== COSAS MALDITAS ABAJO =========
-
+	//muy maldito y pesado xd pues es es EL GUARDADO DE TODA LA GALAXIA, PLANETAS, ESTRELLAS, BARRICENTROS, NEBULOSAS Y SUPERNOVAS
 
 
 	//aka galaxydata
@@ -613,6 +624,7 @@ namespace SerializableTypes.Space
 	///</summary>
 	public class GalaxyData
 	{
+		//campos XD
 		public string Name;
 		public string Description;
 		public Color NebulaColor;
@@ -620,13 +632,87 @@ namespace SerializableTypes.Space
 		public GalaxyTypes Type;
 		public string Format = "EffiGalaxy";
 		public List<Vector2Int> SectorPositions; // Solo posiciones
-		public Int32 Seed; //Semilla 
-		public string CreatedWithVersion = "Alpha 0.0.0- 00n00a";
-		// --- Cachés en memoria (uno por tipo de sector) ---
+		public Int32 Seed; //Semilla semillosa para la generacion procedural de la galaxia 
+		public string CreatedWithVersion = "Alpha 0.0.0- 00n00a"; //version invalida por defecto, se sobreescribira al guardar la galaxia
+																  // --- Cachés en memoria (uno por tipo de sector) ---
 		private static Dictionary<Vector2Int, GalaxySector> sectorCache = new Dictionary<Vector2Int, GalaxySector>();
 		private static Dictionary<Vector2Int, BaricenterSector> baricenterCache = new Dictionary<Vector2Int, BaricenterSector>();
 		private static Dictionary<Vector2Int, MiscSector> miscCache = new Dictionary<Vector2Int, MiscSector>();
+		public struct PlanetIdsCacheFile
+		{
+			public ulong[] PlIds;
+			public ulong Checksum;
+		}
 
+		public static ulong ComputePlanetIdsChecksum(ulong[] plIds)
+		{
+			ulong checksum = 0;
+			if (plIds == null)
+				return checksum;
+
+			for (int i = 0; i < plIds.Length; i++)
+			{
+				// Misma operación que uses al validar en lectura
+				checksum ^= plIds[i];
+			}
+
+			return checksum;
+		}
+
+		public static void WritePlanetIdsCacheFile(string idsPath, PlanetIdsCacheFile cacheFile)
+		{
+			string directory = Path.GetDirectoryName(idsPath);
+			if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+			{
+				Directory.CreateDirectory(directory);
+			}
+
+			ulong[] ids = cacheFile.PlIds ?? Array.Empty<ulong>();
+			ulong checksum = cacheFile.Checksum != 0 || ids.Length == 0
+				? cacheFile.Checksum
+				: ComputePlanetIdsChecksum(ids);
+
+			using var fs = new FileStream(
+				idsPath,
+				FileMode.Create,
+				FileAccess.Write,
+				FileShare.None,
+				8192,
+				useAsync: false
+			);
+
+			using var writer = new BinaryWriter(fs, Encoding.UTF8, leaveOpen: false);
+
+			for (int i = 0; i < ids.Length; i++)
+			{
+				writer.Write(ids[i]);
+			}
+
+			writer.Write(checksum);
+			writer.Flush();
+		}
+
+		public void CacheAPlanetIds(Vector2Int sectorPosition)
+		{
+			ulong[] Pids;
+			bool tr = TryToLoadPlanetSector(sectorPosition, out var loaded);
+			if (!tr) return;
+			List<ulong> planetIds = new List<ulong>();
+			foreach (var planet in loaded.planets)
+			{
+				BodyID.GetIdDirectly(planet.id, out ulong id);
+				planetIds.Add(id);
+			}
+			Pids = planetIds.ToArray();
+			string idsPath = Path.Join(Paths.Planets ,$"PlId{sectorPosition}.ids");
+			ulong checksum = ComputePlanetIdsChecksum(Pids);
+			var cacheFile = new PlanetIdsCacheFile
+			{
+				PlIds = Pids,
+				Checksum = checksum
+			};
+			WritePlanetIdsCacheFile(idsPath, cacheFile);
+		}
 		// ---------- MÉTODOS DE CARGA (compatibles con la API anterior) ----------
 
 		// carga sector de estrellas (igual que antes, pero soporta .bin y .json)
@@ -791,11 +877,40 @@ namespace SerializableTypes.Space
 		}
 
 		// Planetas: mantengo tu estrategia basada en archivos PlanetSector (ahora soporta .bin/.json)
+		[Obsolete("While this is not Obsolete using it is not recommended. use LoadPlanetOptimized extention from SpaceUtils, only use this in certain cases.")]
 		public PlanetData LookForPlanet(ulong id)
 		{
 			return LoadPlanet(id);
 		}
-
+		public bool TryToLoadPlanetSector(Vector2Int SectorPos, out PlanetSector sector)
+		{
+			sector = null;
+			try
+			{
+				sector = LoadPlanetSector(SectorPos);
+			} catch
+			{
+				sector = null;
+			}
+			return sector != null;
+		}
+		public PlanetSector LoadPlanetSector(Vector2Int SectorPos)
+		{
+			var Sid = (SectorPos);
+			string baseName = $"SectorPlanet{Sid}";
+			string binPath = Path.Combine(Paths.Planets, baseName + ".bin");
+			string jsonPath = Path.Combine(Paths.Planets, baseName + ".json");
+			if (File.Exists(binPath))
+			{
+				using var fs = File.OpenRead(binPath);
+				return BinaryGalaxySerializer.DeserializePlanetSector(fs);
+			}
+			else if (File.Exists(jsonPath))
+			{
+				return JsonUtility.FromJson<PlanetSector>(File.ReadAllText(jsonPath));
+			}
+			return null;
+		}
 		public PlanetData LoadPlanet(ulong id, Vector2Int SectorPos)
 		{
 			var Sid = (SectorPos);
@@ -825,6 +940,82 @@ namespace SerializableTypes.Space
 
 			return null;
 		}
+		public static PlanetIdsCacheFile ReadPlanetIdsCacheFile(string idsPath)
+		{
+			if (string.IsNullOrEmpty(idsPath) || !File.Exists(idsPath))
+				throw new FileNotFoundException("No se encontró el archivo .ids.", idsPath);
+
+			using var fs = new FileStream(
+				idsPath,
+				FileMode.Open,
+				FileAccess.Read,
+				FileShare.Read,
+				8192,
+				useAsync: false
+			);
+
+			long length = fs.Length;
+			if (length < sizeof(ulong) || (length % sizeof(ulong)) != 0)
+				throw new InvalidDataException($"Archivo .ids corrupto o truncado: {idsPath}");
+
+			int idCount = (int)(length / sizeof(ulong)) - 1;
+			ulong[] ids = new ulong[idCount];
+
+			using var reader = new BinaryReader(fs, Encoding.UTF8, leaveOpen: false);
+
+			ulong computedChecksum = 0;
+			for (int i = 0; i < idCount; i++)
+			{
+				ulong id = reader.ReadUInt64();
+				ids[i] = id;
+				computedChecksum ^= id;
+			}
+
+			ulong fileChecksum = reader.ReadUInt64();
+			if (computedChecksum != fileChecksum)
+				throw new InvalidDataException($"Checksum inválido en archivo .ids: {idsPath}");
+
+			return new PlanetIdsCacheFile
+			{
+				PlIds = ids,
+				Checksum = fileChecksum
+			};
+		}
+		public bool isSectorIdsCached (Vector2Int SectorPos)
+		{
+			bool found = false;
+			PlanetIdsCacheFile? cacheFile = null;
+			try
+			{
+				cacheFile = ReadPlanetIdsCacheFile(GetIDCacheFilePath(SectorPos));
+				found = true;
+			}
+			catch
+			{
+				found = false;
+			}
+			if (!found || cacheFile == null) return false;
+			if (cacheFile.Value.PlIds.Length != LoadPlanetSector(SectorPos)?.planets?.Length) return false; return true;	
+		}
+		bool TryToLoadPlanetIdsCacheFile(Vector2Int SectorPos, out PlanetIdsCacheFile cacheFile)
+		{
+			cacheFile = default;
+			try
+			{
+				cacheFile = ReadPlanetIdsCacheFile(GetIDCacheFilePath(SectorPos));
+				return true;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+		public string GetIDCacheFilePath(Vector2Int SectorPos)
+		{
+			string baseName = $"PlId{SectorPos}.ids";
+			return Path.Combine(Paths.Planets, baseName);
+		}
+		[Obsolete("While this is not Obsolete using it is not recommended. use LoadPlanetOptimized extention from SpaceUtils, only use this in certain cases.")]
 
 		public PlanetData LoadPlanet(ulong id)
 		{
@@ -832,6 +1023,16 @@ namespace SerializableTypes.Space
 
 			foreach (var file in files)
 			{
+
+				Vector2Int SectorPos = new(9999999, 99999999);
+				try
+				{
+					(Path.GetFileNameWithoutExtension(file).Replace($"SectorPlanet", "")).ParseVector2Int();
+
+				}catch
+				{
+					continue;// no es un archivo de sector valido ya sea es un archivo de ids o otra cosa
+				}
 				var ext = Path.GetExtension(file).ToLower();
 				if (ext != ".json" && ext != ".bin") continue;
 
@@ -840,8 +1041,30 @@ namespace SerializableTypes.Space
 				{
 					try { Plst = JsonUtility.FromJson<PlanetSector>(File.ReadAllText(file)); } catch { Plst = null; }
 				}
-				else // .bin
+				else if (ext == ".bin") // .bin
 				{
+					if (isSectorIdsCached(SectorPos))
+					{
+						
+						if (TryToLoadPlanetIdsCacheFile(SectorPos, out var cacheFile))
+						{
+							foreach (var pid in cacheFile.PlIds)
+							{
+								if (pid == id)
+								{
+									if (TryToLookForPlanet(id, SectorPos, out var planet))
+									{
+										return planet;
+									} 
+								}
+							}
+						}
+
+					}
+					else
+					{
+						CacheAPlanetIds(SectorPos);
+					}
 					try
 					{
 						using var fs = File.OpenRead(file);
@@ -859,6 +1082,8 @@ namespace SerializableTypes.Space
 			}
 			return null;
 		}
+		[Obsolete("While this is not Obsolete using it is not recommended. use LoadPlanetOptimized extention from SpaceUtils, only use this in certain cases.")]
+
 		public PlanetData LoadPlanet(ulong id, out Vector2Int SectorPos)
 		{
 			SectorPos = new Vector2Int(9999999,999999);
@@ -874,7 +1099,7 @@ namespace SerializableTypes.Space
 				{
 					try { Plst = JsonUtility.FromJson<PlanetSector>(File.ReadAllText(file)); } catch { Plst = null; }
 				}
-				else // .bin
+				else if (ext == ".bin") // .bin
 				{
 					try
 					{
@@ -894,12 +1119,31 @@ namespace SerializableTypes.Space
 			}
 			return null;
 		}
+		public void BuildPlanetIdsCacheForAllSectors()
+		{
+			foreach (var sectorPos in SectorPositions)
+			{
+				if(!isSectorIdsCached(sectorPos)) CacheAPlanetIds(sectorPos);
+			}
+		}
+		/// <summary>
+		/// NOTA SOLO USAR PARA EMERGENCIAS PUES LOS TELEFONOS TE ODIAN SI HACES ESTO, FORZARA LA RECONSTRUCCION DE TODOS LOS ARCHIVOS DE CACHE DE PLANETAS, ESTO PUEDE LLEVAR MUCHO TIEMPO y matar a un Nokia G10 (pues se traba con el propio OS XD)
+		/// </summary>
+		public void FORCEBuildPlanetIdsCacheForAllSectors()
+		{
+			foreach (var sectorPos in SectorPositions)
+			{
+				CacheAPlanetIds(sectorPos);
+			}
+		}
+		[Obsolete("While this is not Obsolete using it is not recommended. use TryToLookForPlanetOptimized extention from SpaceUtils, only use this in certain cases.")]
 
 		public bool TryToLookForPlanet(ulong id, out PlanetData planet, out Vector2Int FoundPos)
 		{
 			planet = LoadPlanet(id, out FoundPos);
 			return planet != null;
 		}
+		[Obsolete("While this is not Obsolete using it is not recommended. use TryToLookForPlanetOptimized extention from SpaceUtils, only use this in certain cases.")]
 		public bool TryToLookForPlanet(ulong id, out PlanetData planet)
 		{
 			planet = LookForPlanet(id);
@@ -1123,7 +1367,7 @@ namespace SerializableTypes.Space
 						{
 							File.WriteAllText(file, JsonUtility.ToJson(Plst, true));
 						}
-						else // .bin
+						else if (ext == ".bin") // .bin
 						{
 							using var fs = File.Open(file, FileMode.Create, FileAccess.Write);
 							BinaryGalaxySerializer.SerializePlanetSector(fs, Plst);
@@ -1270,8 +1514,11 @@ namespace SerializableTypes.Space
 						baricenters.Add(LookForBaricenter((BodyID.FromString(child).GetID())));
 						break;
 					case 'P':
+#pragma warning disable CS0618
+						 
 						planets.Add(LookForPlanet((BodyID.FromString(child).GetID())));
 						break;
+#pragma warning restore CS0618
 					case 'N':
 						nebulas.Add(LookForNebula((BodyID.FromString(child).GetID())));
 						break;
@@ -2140,20 +2387,31 @@ namespace SerializableTypes.Space
 		}
 
 		// PlanetSector async
-		public static async Task<PlanetSector> DeserializePlanetSectorAsync(Stream stream, CancellationToken cancellationToken = default)
+		public static async Task<PlanetSector> DeserializePlanetSectorAsync(
+			Stream stream,
+			CancellationToken cancellationToken = default)
 		{
-			return await Task.Run(() =>
-			{
-				cancellationToken.ThrowIfCancellationRequested();
-				using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-				var magic = Encoding.UTF8.GetString(reader.ReadBytes(MAGIC.Length));
-				if (magic != MAGIC) throw new InvalidDataException("Archivo no reconocido (magic mismatch).");
-				int version = reader.ReadInt32();
-				if (version != FORMAT_VERSION) throw new InvalidDataException($"Versión no soportada: {version}");
-				return ReadPlanetSector(reader, version);
-			}, cancellationToken).ConfigureAwait(false);
-		}
+			long startTicks = Stopwatch.GetTimestamp();
 
+			try
+			{
+				return await Task.Run(() =>
+				{
+					cancellationToken.ThrowIfCancellationRequested();
+					using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+					var magic = Encoding.UTF8.GetString(reader.ReadBytes(MAGIC.Length));
+					if (magic != MAGIC) throw new InvalidDataException("Archivo no reconocido (magic mismatch).");
+					int version = reader.ReadInt32();
+					if (version > FORMAT_VERSION) throw new InvalidDataException($"Versión no soportada: {version}");
+					return ReadPlanetSector(reader, version);
+				}, cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				long elapsed = Stopwatch.GetTimestamp() - startTicks;
+				GalaxyLoadProfiler.RecordDeserialize(elapsed);
+			}
+		}
 		// BaricenterSector async
 		public static async Task<BaricenterSector> DeserializeBaricenterSectorAsync(Stream stream, CancellationToken cancellationToken = default)
 		{

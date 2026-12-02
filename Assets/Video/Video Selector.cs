@@ -63,13 +63,14 @@ public class VideoSelector : MonoBehaviour
 				string[] Extentions = { ".mp4", ".mov", ".avi", ".webm" }; //unbity no soporta mkv :(
 				if (Extentions.Contains(file.ToLower().Trim().Substring(file.ToLower().Trim().LastIndexOf('.'))))
 				{
-					Debug.Log("Se encontró un video personalizado: " + file);
-										ValidVids.Add(file);
+					//Debug.Log("Se encontró un video personalizado: " + file);
+					ValidVids.Add(file);
 
 				}
 			}
 			if (ValidVids.Count > 0)
 			{
+				Debug.Log("Se encontraraon intros personalizadas " + ValidVids.Count);
 				string file = ValidVids[Random.Range(0, ValidVids.Count)];
 
 				// 1. MUST set source type FIRST so Unity knows it's a URL setup

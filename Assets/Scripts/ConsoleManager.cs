@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 public class ConsoleManager : MonoBehaviour
 {
 	public static ConsoleManager Instance { get; private set; }
-
+	public static string versionforAsync { get; private set; }
 	[Header("UI")]
 	public GameObject consoleUI;
 	[SerializeField] private TMPro.TextMeshProUGUI outputText;
@@ -31,6 +31,7 @@ public class ConsoleManager : MonoBehaviour
 
 	void Awake()
 	{
+		versionforAsync = Application.version;	
 		if (Application.platform == RuntimePlatform.Switch)
 		{
 			Debug.Log("F** oh no esto no sirve en switch");

@@ -68,7 +68,61 @@ public class Adysgsdfhjfdhdfdf : MonoBehaviour //aka SolarSys_Born_Cinematic
 	PlanetData ParentPlanetData;
 	bool IsRougueSon = false;
 	bool FFFFFFFFFFFF=false;
+	private bool isSkipping = false;
 
+	public void Skip() => SkipCinematic();
+	public void SkipCinematic()
+	{
+		// Si ya estamos saltando, no saltemso de nuevo
+		if (isSkipping) return;
+		isSkipping = true;
+
+		Debug.Log("¡Terminado Cinematicas porque le usuario es impaciente!");
+
+		//detener cosas
+		StopAllCoroutines();
+
+		// Nose xd
+		if (FastForward != null) FastForward.gameObject.SetActive(false);
+		if (SuperFastForward != null) SuperFastForward.gameObject.SetActive(false);
+		if (SuperNova != null) SuperNova.gameObject.SetActive(false);
+
+		if (launcher != null) launcher.IsWaiting = true; // Detenemos el bombardeo de asteroides
+
+		// EVACUAR xd
+		StartCoroutine(ExecuteSkipSequence());
+	}
+
+	private IEnumerator ExecuteSkipSequence()
+	{
+		// Si el jugador apretó "Saltar" en el milisegundo 0, aún no tenemos los datos del planeta.
+		// ¡Debemos esperar a que el sistema termine de cargar o la siguiente escena morirá!
+		while (IsWaiting || !inited || systemLoader == null || !systemLoader.Done || !FFFFFFFFFFFF)
+		{
+			yield return null;
+		}
+
+		// Iniciamos el fundido a negro  (si existe)
+		if (blck != null)
+		{
+			blck.StartFadeOut();
+			yield return new WaitForSeconds(1.5f);
+		}
+
+		// Enviamos los paquetes vitales que exige el creador de microbio
+		if (CrossScenePackageSender.Instance != null)
+		{
+			CrossScenePackageSender.Instance.SendTypedPackage("BEginCInematic", "CellSaver", true, new string[2] { nameof(Boolean), "LodStg" });
+			CrossScenePackageSender.Instance.SendTypedPackage("BEginCInematic", "CellSaver", GPdata, new string[1] { nameof(PlanetData) });
+		}
+		else
+		{
+			Debug.LogError("No se encontro El Cartero (CrossScenePackageSender.Instance)");
+		}
+
+		// Cargar el editor
+		yield return StartCoroutine(LoadScene(1));
+	}
 	private void Update()
 	{
 		if (IsWaiting)
@@ -505,7 +559,7 @@ public class Adysgsdfhjfdhdfdf : MonoBehaviour //aka SolarSys_Born_Cinematic
 		return a + (b - a) * t;
 	}
 }
-
+//AL REEMPLAZAR LA ANIMACION NO ELIMINAR ESTO MUEVANLOS A Utils.cs
 public static class MicrobeUnitConversion
 {
 	public static float MapInternalToMeter(float val)

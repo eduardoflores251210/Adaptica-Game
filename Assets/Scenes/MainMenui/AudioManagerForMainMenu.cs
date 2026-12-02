@@ -20,6 +20,8 @@ public class AudioManagerForMainMenu : MonoBehaviour
 	public LayerMask DefMask;
 	public bool LoadScreenEXIST = false;
 	public GameObject LoadScreen;
+	public bool forceLoadScreen;
+	public float ForceTime;
 	/// <summary>
 	/// aka Fadeed aka
 	/// Faded controla SI has hecho fundido o no 
@@ -39,13 +41,16 @@ public class AudioManagerForMainMenu : MonoBehaviour
 	Sprite Spinner = null;
 	SPINNER SS = null;
 	UnityEngine.UI.Image SSIMG = null;
+	bool IDK = false;
+	bool boolinecesario2= false;
 	public async void LoadLoadScreen()
 	{
-		var handle = Addressables.LoadAssetAsync<ConfigLoadScreen>("Assets/GLSS"); // "GLSS" es el Address que yo le puse
+
+		var handle = Addressables.LoadAssetAsync<ConfigLoadScreen>("Assets/GLSS"); // "GLSS" es el Address que yo le puse probavbblemente es GLobal loading screen stuff
 		await handle.Task;
 		configLoadScreen = handle.Result;
 		Spinner = configLoadScreen.Spinner;
-
+		boolinecesario2 = true;
 	}
 	public void RealeseHandeeere()
 	{
@@ -55,13 +60,41 @@ public class AudioManagerForMainMenu : MonoBehaviour
 		}
 	}
 		void DisabeObj() { fade.gameObject.SetActive(false); Debug.Log("DISBING"); }
-	bool A = false;
+	bool IsGalaxyLoading = false;
 	GameObject P = null;
 	GameObject E = null;
+	public IEnumerator KEEPLOAD()
+	{
+		while (true)
+		{
+			if (!IsGalaxyLoading) yield return null;
+			else
+				break;
+		}
+		IDK = true;
+		StartVideoPlayer TEMP = null;
+		(StartVideo, TEMP) = (TEMP, StartVideo);
+		float timer = 0;
+		while (true)
+		{
+			timer+= Time.deltaTime;
+			if (timer >= ForceTime) break;
+			IsGalaxyLoading = true;
+			yield return null;
+		}
+		(StartVideo, TEMP) = (TEMP, StartVideo);
+		IDK = false;
+	}
 
 	// Update is called once per frame
 	void Update()
 	{
+		if (boolinecesario2)
+		{
+			if (forceLoadScreen) StartCoroutine(KEEPLOAD());
+			boolinecesario2 = false;
+		}
+		
 		//ADVETENCIA MONTAÑA DE IF-ELSE ABAJO
 		if (!FaeDeed)
 		{
@@ -98,22 +131,26 @@ public class AudioManagerForMainMenu : MonoBehaviour
 							if (StartVideo.gameObject.activeInHierarchy ==  false)
 							{
 								StartVideo.gameObject.SetActive( true);
-							}else
+							}
+							else
 							{
 								if (StartVideo.Done)
 								{
+									Debug.Log("init STartvideoDOne");
 									Init();
 									StartVideo.gameObject.SetActive(false);
 								}
 							}
 						}
-						else
+						else if (!IDK)
 						{
+							Debug.Log("init Galaxiugen doen no video");
+
 							Init();
 						}
 					}else
 					{
-						if (A)
+						if (IsGalaxyLoading)
 						{
 
 						}
@@ -148,24 +185,26 @@ public class AudioManagerForMainMenu : MonoBehaviour
 							SS.eje = StandartUtilities.Eje.Z; // el unico eje posible para 2D	.
 							SS.clockwise = !true;//!true por que la claridad a proposito es mala. ejejejeje
 							E = eee;
-							A = true; //false
+							IsGalaxyLoading = true; //false
 							P = TextGO;
 						
 							//el comewntario de arriba es confuso a proposito, porque el texto ya se mueve por si solo, pero bueno, asi se sienten mas seguros de que el juego no se crasheo
 						}
 					}
 				}
-				else
+				else if (!IDK)
 				{
+					Debug.Log("Fallback init");
 					Init();
 				}
 			}
 			else
 			{
-				if (A)
+				if (IsGalaxyLoading)
 				{
 
-				}else
+				}
+				else
 				{
 					Transform C = fade.transform;
 					GameObject TextGO = new("GEN_TXT");
@@ -181,7 +220,7 @@ public class AudioManagerForMainMenu : MonoBehaviour
 					TEXT.rectTransform.anchorMax = Vector2.one;
 					TEXT.rectTransform.offsetMin = Vector2.zero;
 					TEXT.rectTransform.offsetMax = Vector2.zero;
-					A = true;
+					IsGalaxyLoading = true;
 					P = TextGO;
 				}
 			}

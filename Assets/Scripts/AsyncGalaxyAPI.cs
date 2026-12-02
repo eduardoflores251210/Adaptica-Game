@@ -2,15 +2,18 @@
 using AdapticaDebugStuff;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using static SerializableTypes.Space.GalaxyData;
 
 
 namespace SerializableTypes.Space
 {
+
 	/// <summary>
 	/// API asíncrona de acceso a una galaxia.
 	/// 
@@ -19,8 +22,8 @@ namespace SerializableTypes.Space
 	/// sin bloquear el hilo principal durante la lectura.
 	///
 	/// NOTA:
-	/// - Esta API está orientada a lectura.
-	/// - Las operaciones de escritura siguen perteneciendo a GalaxyData.
+	/// - Esta API es de solo a lectura.
+	/// - Las operaciones de escritura solo estan disponibles en GalaxyData.
 	/// - Los métodos async utilizan los deserializadores async de
 	///   BinaryGalaxySerializer.
 	/// </summary>
@@ -78,7 +81,7 @@ namespace SerializableTypes.Space
 
 			bool isNewer =
 				MetaUtils.CompareVersions(
-					Application.version,
+					ConsoleManager.versionforAsync,
 					data.CreatedWithVersion
 				) == -1;
 
@@ -351,50 +354,121 @@ namespace SerializableTypes.Space
 
 
 		#region PlanetSector
+		public static async Task<PlanetIdsCacheFile> ReadPlanetIdsCacheFileAsync(
+	string idsPath,
+	CancellationToken cancellationToken = default)
+		{
+			if (string.IsNullOrEmpty(idsPath) || !File.Exists(idsPath))
+				throw new FileNotFoundException("No se encontró el archivo .ids.", idsPath);
 
+			using var fs = new FileStream(
+				idsPath,
+				FileMode.Open,
+				FileAccess.Read,
+				FileShare.Read,
+				8192,
+				useAsync: true
+			);
+
+			long length = fs.Length;
+			if (length < sizeof(ulong) || (length % sizeof(ulong)) != 0)
+				throw new InvalidDataException($"Archivo .ids corrupto o truncado: {idsPath}");
+
+			int idCount = (int)(length / sizeof(ulong)) - 1;
+			byte[] rawBytes = new byte[checked(idCount * sizeof(ulong) + sizeof(ulong))];
+
+			int totalRead = 0;
+			while (totalRead < rawBytes.Length)
+			{
+				int bytesRead = await fs.ReadAsync(
+					rawBytes.AsMemory(totalRead, rawBytes.Length - totalRead),
+					cancellationToken
+				).ConfigureAwait(false);
+
+				if (bytesRead == 0)
+					throw new EndOfStreamException($"Lectura incompleta en archivo .ids: {idsPath}");
+
+				totalRead += bytesRead;
+			}
+
+			ulong[] ids = new ulong[idCount];
+			ulong computedChecksum = 0;
+
+			for (int i = 0; i < idCount; i++)
+			{
+				ulong id = BitConverter.ToUInt64(rawBytes, i * sizeof(ulong));
+				ids[i] = id;
+				computedChecksum ^= id;
+			}
+
+			ulong fileChecksum = BitConverter.ToUInt64(rawBytes, idCount * sizeof(ulong));
+			if (computedChecksum != fileChecksum)
+				throw new InvalidDataException($"Checksum inválido en archivo .ids: {idsPath}");
+
+			return new PlanetIdsCacheFile
+			{
+				PlIds = ids,
+				Checksum = fileChecksum
+			};
+		}
+		public static string GetIDCacheFilePath(Vector2Int SectorPos)
+		{
+			string baseName = $"PlId{SectorPos}.ids";
+			return Path.Combine(Paths.Planets, baseName);
+		}
+		static async Task<bool> isSectorIdsCached(Vector2Int SectorPos)
+		{
+			bool found = false;
+			PlanetIdsCacheFile? cacheFile = null;
+			try
+			{
+				cacheFile = ReadPlanetIdsCacheFile(GetIDCacheFilePath(SectorPos));
+				found = true;
+			}
+			catch
+			{
+				found = false;
+			}
+			if (!found || cacheFile == null) return false;
+			if (cacheFile.Value.PlIds.Length !=  (await LoadPlanetSectorAsync(SectorPos))?.planets?.Length) return false; return true;
+		}
 		public static async Task<PlanetSector> LoadPlanetSectorAsync(
 			Vector2Int sectorPosition,
 			CancellationToken cancellationToken = default)
 		{
-			string baseName = $"SectorPlanet{sectorPosition}";
+			long startTicks = Stopwatch.GetTimestamp();
+			bool loadedFromDisk = false;
 
-			string binPath = Path.Combine(
-				Paths.Planets,
-				baseName + ".bin"
-			);
-
-			string jsonPath = Path.Combine(
-				Paths.Planets,
-				baseName + ".json"
-			);
-
-			if (File.Exists(binPath))
+			try
 			{
-				using var fs = new FileStream(
-					binPath,
-					FileMode.Open,
-					FileAccess.Read,
-					FileShare.Read,
-					4096,
-					useAsync: true
-				);
+				string baseName = $"SectorPlanet{sectorPosition}";
+				string binPath = Path.Combine(Paths.Planets, baseName + ".bin");
 
-				return await BinaryGalaxySerializer
-					.DeserializePlanetSectorAsync(fs, cancellationToken)
-					.ConfigureAwait(false);
+				if (File.Exists(binPath))
+				{
+					loadedFromDisk = true;
+
+					using var fs = new FileStream(
+						binPath,
+						FileMode.Open,
+						FileAccess.Read,
+						FileShare.Read,
+						8192,
+						useAsync: true
+					);
+
+					return await BinaryGalaxySerializer
+						.DeserializePlanetSectorAsync(fs, cancellationToken)
+						.ConfigureAwait(false);
+				}
+
+				return null;
 			}
-
-			if (File.Exists(jsonPath))
+			finally
 			{
-				string json = await ReadAllTextAsync(
-					jsonPath,
-					cancellationToken
-				).ConfigureAwait(false);
-
-				return JsonUtility.FromJson<PlanetSector>(json);
+				long elapsed = Stopwatch.GetTimestamp() - startTicks;
+				GalaxyLoadProfiler.RecordLoadSector(elapsed, loadedFromDisk);
 			}
-
-			return null;
 		}
 
 		public static async Task<PlanetSector> LoadPlanetSectorCachedAsync(
@@ -672,33 +746,95 @@ namespace SerializableTypes.Space
 		#region Busqueda: planetas
 
 		public static async Task<PlanetData> LookForPlanetAsync(
-			GalaxyData galaxy,
-			ulong id,
-			CancellationToken cancellationToken = default)
+					GalaxyData galaxy,
+					ulong id,
+					CancellationToken cancellationToken = default,
+					int batchSize = 8)
 		{
-			if (galaxy == null || galaxy.SectorPositions == null)
+			if (galaxy == null || galaxy.SectorPositions == null || galaxy.SectorPositions.Count == 0)
 				return null;
 
-			foreach (var pos in galaxy.SectorPositions)
+			if (batchSize < 1)
+				batchSize = 1;
+
+			var positions = galaxy.SectorPositions;
+			int total = positions.Count;
+
+			for (int start = 0; start < total; start += batchSize)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 
-				var sector =
-					await LoadPlanetSectorCachedAsync(
-						pos,
-						cancellationToken
-					);
 
-				if (sector?.planets == null)
-					continue;
-
-				foreach (var planet in sector.planets)
+				foreach (var s in galaxy.SectorPositions)
 				{
-					if (planet == null)
+					if (await isSectorIdsCached(s))
+					{
+
+						var ñ = await ReadPlanetIdsCacheFileAsync(GetIDCacheFilePath(s));
+						if (ñ.PlIds.Contains(id))
+						{
+
+							PlanetData PL = null
+								;
+							try
+							{
+								PL = await LoadPlanetAsync(id, s, cancellationToken);
+							}
+							catch (Exception ex) { }
+
+							if (PL != null)
+
+								return PL;
+							
+						}
+					}
+
+				}
+
+
+				int end = Math.Min(start + batchSize, total);
+				int count = end - start;
+
+				var tasks = new Task<(PlanetSector, Vector2Int)>[count];
+				for (int i = 0; i < count; i++)
+				{
+					var f = (LoadPlanetSectorCachedAsync(positions[start + i], cancellationToken).Result, positions[start + i]);
+					tasks[i] = Task.FromResult(f);
+				}
+
+				long batchStartTicks = Stopwatch.GetTimestamp();
+				(PlanetSector, Vector2Int)[] sectors;
+				try
+				{
+					sectors = await Task.WhenAll(tasks);
+				}
+				finally
+				{
+					GalaxyLoadProfiler.RecordBatch(Stopwatch.GetTimestamp() - batchStartTicks);
+				}
+
+
+				for (int i = 0; i < sectors.Length; i++)
+				{
+					var sector = sectors[i].Item1;
+					if (sector?.planets == null)
 						continue;
 
-					if (BodyID.FromString(planet.id).GetID() == id)
-						return planet;
+					else
+					{
+						for (int p = 0; p < sector.planets.Length; p++)
+						{
+							var planet = sector.planets[p];
+							if (planet == null)
+								continue;
+
+							if (!string.IsNullOrEmpty(planet.id) && planet.id.Length > 1)
+							{
+								if (ulong.TryParse(planet.id.AsSpan(1), out ulong parsedId) && parsedId == id)
+									return planet;
+							}
+						}
+					}
 				}
 			}
 
