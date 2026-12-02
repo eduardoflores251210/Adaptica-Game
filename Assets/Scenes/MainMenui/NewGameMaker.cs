@@ -10,7 +10,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
-using static UnityEditor.Progress;
 using Random = UnityEngine.Random; //para no confundir
 
 public class NewGameMaker : MonoBehaviour

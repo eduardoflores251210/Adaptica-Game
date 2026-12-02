@@ -60509,60 +60509,6 @@ MonoBehaviour:
   thingID: P0
   AllowRouguePlanetsMoons: 1
   logsNewGame: []
-  "\xF1\xF1":
-    Success: 0
-    PlanetID: 
-    UpdatedPlanet:
-      Name: 
-      Description: 
-      transform:
-        Pos: {x: 0, y: 0, z: 0}
-        Rot: {x: 0, y: 0, z: 0}
-        Scale: {x: 0, y: 0, z: 0}
-      Children: []
-      id: 
-      ParentID: 
-      ExtraData:
-        stats: []
-      HMapID: 
-      IsSaveFile: 0
-      type: 0
-      radius: 0
-      GasColors: []
-      Seed: 0
-    IsRogueOrMoon: 0
-    ParentStar:
-      Name: 
-      Description: 
-      transform:
-        Pos: {x: 0, y: 0, z: 0}
-        Rot: {x: 0, y: 0, z: 0}
-        Scale: {x: 0, y: 0, z: 0}
-      Children: []
-      id: 
-      ParentID: 
-      ExtraData:
-        stats: []
-      type: 0
-    ParentPlanet:
-      Name: 
-      Description: 
-      transform:
-        Pos: {x: 0, y: 0, z: 0}
-        Rot: {x: 0, y: 0, z: 0}
-        Scale: {x: 0, y: 0, z: 0}
-      Children: []
-      id: 
-      ParentID: 
-      ExtraData:
-        stats: []
-      HMapID: 
-      IsSaveFile: 0
-      type: 0
-      radius: 0
-      GasColors: []
-      Seed: 0
-    Logs: []
 --- !u!114 &1498985394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60832,10 +60778,10 @@ MonoBehaviour:
       - m_Target: {fileID: 1498985393}
         m_TargetAssemblyTypeName: NewGameMaker, Assembly-CSharp
         m_MethodName: NewGame
-        m_Mode: 2
+        m_Mode: 1
         m_Arguments:
-          m_ObjectArgument: {fileID: 1510794197}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.UI.Button, UnityEngine.UI
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
           m_StringArgument: 
@@ -74220,7 +74166,7 @@ RectTransform:
   m_GameObject: {fileID: 2030201383}
   m_LocalRotation: {x: -0, y: -0, z: 0.28464007, w: 0.9586345}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.9171698, y: 0.9171698, z: 0.9171698}
+  m_LocalScale: {x: 0.95727825, y: 0.95727825, z: 0.95727825}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 1336602438}
@@ -74245,7 +74191,7 @@ MonoBehaviour:
   PulseSpeed: 8.13
   PulseAmplitude: 0.1
   ChangeTimeInMinutes: 0.5
-  timer: 15.843301
+  timer: 6.43574
   text: {fileID: 2030201386}
   Override: 0
   idx: 0
@@ -74270,7 +74216,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Waaahoooooooo
+  m_text: Now in ultra-super-mega resolution
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1f251fab3f3063343aa12b35ff14bc77, type: 2}
   m_sharedMaterial: {fileID: -4311610417880198931, guid: 1f251fab3f3063343aa12b35ff14bc77, type: 2}
@@ -74297,7 +74243,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 35.95
+  m_fontSize: 22.9
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
