@@ -1,4 +1,5 @@
 # Adaptica
+[English readme](./Assets/ReadmeEN.md)
 
 Un juego similar a spore (tm) de Electronic Arts hecho en Unity
 Esta actualmente en la etapa Alpha y solo tiene prototipos de lo que sera 
@@ -40,5 +41,3 @@ la version de Unity usada es 2023.2.22f1
 
 
 
-
-(si alguien se pregunta por que hay un tm es por que originalemte el juego iba a aser distribuido con la licencia de todos los derechos resevados y no iba a ser gratuito pero ya no es asi ahora uso licencia MIT  y es gratis)
