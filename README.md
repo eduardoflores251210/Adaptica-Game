@@ -1,5 +1,5 @@
 # Adaptica
-[English readme](./Assets/ReadmeEN.md)
+[English readme](./ReadmeEN.md)
 
 Un juego similar a spore (tm) de Electronic Arts hecho en Unity
 Esta actualmente en la etapa Alpha y solo tiene prototipos de lo que sera 
