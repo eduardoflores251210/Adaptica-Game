@@ -1011,6 +1011,7 @@ GameObject:
   - component: {fileID: 999764811}
   - component: {fileID: 999764813}
   - component: {fileID: 999764814}
+  - component: {fileID: 999764815}
   m_Layer: 5
   m_Name: HUD
   m_TagString: Untagged
@@ -1077,6 +1078,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae67eafb737595146a4d88902bceec74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &999764815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 999764810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b6c37dc4bae8f945947e40378e85b25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  table:
+    m_TableReference:
+      m_TableCollectionName: GUID:214dfcbc18678c64e831d9f1156b877b
 --- !u!1 &1009273129
 GameObject:
   m_ObjectHideFlags: 0
@@ -1517,6 +1533,7 @@ MonoBehaviour:
   POINTS_EXT: []
   lineElement: {fileID: 1722113754}
   EXPOSEDSAVER:
+    dataVersion: -1
     PlanetID: 0
     isCPUEmpire: 0
     CurentStage: 0
@@ -1524,6 +1541,7 @@ MonoBehaviour:
     Actions: []
     CreatureDiet: 0
     ingameTime: 0
+    PlayTime: 0
     CellGameData:
       DNA_Amount: 0
       MaxDNA_Got: 0
@@ -1757,6 +1775,8 @@ MonoBehaviour:
   SpeedMultiplier: 0
   isOnCreatureStage: 0
   Health: 0
+  Hunger: 100
+  HungerMultiplier: 1
   MaxHealth: 20
   CurrentEvoPoints: 0
   MaxEvoPointsGotStat: 0
@@ -1766,8 +1786,16 @@ MonoBehaviour:
   PlayTime: 0
   viewRadius: 0
   SizeRespect: 0
+  Behaviour:
+    Angrssivness: 0
+    Movility: 0
+    Territoriaklity: 0
+    Opurtunism: 0
+    Bravery: 0
   rigidbody: {fileID: 0}
+  Normalcolor: {r: 0, g: 0, b: 0, a: 0}
   BaseData:
+    DATA_VERSION: 0
     Name: 
     Description: 
     HasMale: 0
@@ -1779,8 +1807,15 @@ MonoBehaviour:
     Mesh:
       Vertices: []
       Triangles: []
+    behaviour:
+      Angrssivness: 0
+      Movility: 0
+      Territoriaklity: 0
+      Opurtunism: 0
+      Bravery: 0
     RepType: 0
     RepMeth: 0
+  rotateAmnt: -90
 --- !u!23 &1561327409
 MeshRenderer:
   m_ObjectHideFlags: 0

@@ -2984,6 +2984,7 @@ MonoBehaviour:
   FemaleMat: {fileID: 2100000, guid: b2f9ca2be7f262141aacb55657a7812f, type: 2}
   CreatureRenderer: {fileID: 1771608704}
   gizmoManager: {fileID: 1207680218}
+  MarchCenter: {fileID: 1641844934}
   Preview: {fileID: 1555681296}
   MaleColor: {r: 0, g: 0, b: 1, a: 1}
   FemaleColor: {r: 1, g: 0, b: 1, a: 1}
@@ -3526,7 +3527,7 @@ GameObject:
   - component: {fileID: 1641844933}
   - component: {fileID: 1641844932}
   m_Layer: 0
-  m_Name: Orbit point
+  m_Name: Orbit point(center)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3902,6 +3903,7 @@ MonoBehaviour:
   - {fileID: 1733863497}
   GizmoManager: {fileID: 1207680218}
   cameraStuff: {fileID: 963194230}
+  MarchCenter: {fileID: 1641844934}
   IsInUI: 0
 --- !u!114 &1771608711
 MonoBehaviour:

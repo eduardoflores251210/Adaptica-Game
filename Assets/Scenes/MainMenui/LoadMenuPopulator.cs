@@ -27,7 +27,7 @@ public class LoadMenuPopulator : MonoBehaviour
 
     private void OnEnable()
     {
-        SavesFolderPath = Paths.SaveFiles; //eso esta mal ahora es subcarpetas por archivo de guardado
+        SavesFolderPath = Paths.SaveFiles; //aaaaaaaaaaaaaaaaaaaaaaaaaaaaa xd
 
         // Obtener referencia al root VisualElement del UI Document
         var root = document.rootVisualElement;

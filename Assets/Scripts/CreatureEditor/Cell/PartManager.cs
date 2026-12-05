@@ -1,6 +1,7 @@
 using ActualUtils;
 using SerializableTypes;
 using SerializableTypes.Biology;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -22,6 +23,7 @@ public class PartManager : MonoBehaviour
 	public Material FemaleMat;
 	public MeshRenderer CreatureRenderer;
 	public GizmoManager gizmoManager;
+	public Transform MarchCenter;//centro del MarchingCubes, xd
 	public ColorPreview Preview;
 	public Color MaleColor;
 	public Color FemaleColor;
@@ -68,13 +70,13 @@ public class PartManager : MonoBehaviour
 		QueUedLoadMic = true;
 		MicrobeToLoad = microbe;
 		foreach (var PF in microbe.PartsF) //aunque no se ha iniciado la UI, se pueden cargar las partes porque esto solo instancia prefabs y los pone en la jerarquía, no toca nada de la UI, así que no debería haber problema
-			addPart(PF.Id);
+			addPart(PF.Id, PF.transform);
 
 		if (microbe.PartsM != null)
 		{
 			ActiveGen = GéneroBiológico.Male;
-			foreach (var PF in microbe.PartsM)
-				addPart(PF.Id);
+			foreach (var PM in microbe.PartsM)
+				addPart(PM.Id, PM.transform);
 
 			ActiveGen = GéneroBiológico.Female;
 		}
@@ -88,7 +90,7 @@ public class PartManager : MonoBehaviour
 		RepMethodEnum.value = microbe.RepMeth; 
 		MaleColor = microbe.MaleColor;
 		FemaleColor = microbe.FemaleColor;
-
+		applyBothPaints(FemaleColor, MaleColor);
 
 		QueUedLoadMic = false;
 
@@ -259,6 +261,12 @@ public class PartManager : MonoBehaviour
 			MaleMat.color = MaleColor;
 		}
 	}
+	void applyBothPaints (Color Female, Color male)
+	{
+		Preview.SetColor(Female);
+		FemaleMat.color = Female;
+		MaleMat.color = male;
+	}
 
 	private void ToggleGender()
 	{
@@ -330,10 +338,93 @@ public class PartManager : MonoBehaviour
 		}
 	}
 
+	public void addPart(string id, StandartUtilities.StdUtils.Serializable.Transform transform)
+	{
+		var PartData = Database.GetPartByID(id);
+		if (PartData == null || PartData.prefab == null)
+			return;
+		var Part = Instantiate(PartData.prefab);
+		if (Part.activeInHierarchy == false)
+			Part.SetActive(true);
+		var gz = Part.AddComponent<SnapOffset>();
+		// Aplicar la transformación al objeto instanciado
+		Part.transform.localPosition = transform.Pos + MarchCenter.position;
+		Part.transform.localEulerAngles = transform.Rot;
+		Part.transform.localScale = transform.Scale;
+		if (ActiveGen != GéneroBiológico.Male)
+		{
+			Part.transform.parent = FemalePartsHolder.transform;
+			FemaleParts.Add(Part);
+			FemaleMouthCount++;
+		}
+		else
+		{
+			Part.transform.parent = MalePartsHolder.transform;
+			MaleParts.Add(Part);
+			MaleMouthCount++;
+
+		}
+	}
 	void UpdateHolderActiveState()
 	{
 		MalePartsHolder.SetActive(ActiveGen == GéneroBiológico.Male);
 		FemalePartsHolder.SetActive(ActiveGen == GéneroBiológico.Female || ActiveGen == GéneroBiológico.None);
+	}
+	
+	IEnumerator CountMouths()
+	{
+		while (true)
+		{
+		
+			int fcnt = 0;
+			try
+			{
+				foreach (var m in FemaleParts)
+				{
+					if (m.TryGetComponent<PartComp>(out var ma))
+					{
+						var PartData = Database.GetPartByID(ma.ID);
+						if (PartData != null)
+						{
+							if (PartData is BiologicalPart bio)
+							{
+								if (bio.function == BiologicalPartFunction.Mouth)
+								{
+									fcnt++;
+								}
+							}
+						}
+					}
+				}
+			}
+			catch (System.Exception e) { }
+			yield return null;
+			int mcnt = 0;
+			try
+			{
+				foreach (var f in MaleParts)
+				{
+					if (f.TryGetComponent<PartComp>(out var pa))
+					{
+						var PartData = Database.GetPartByID(pa.ID);
+						if (PartData != null)
+						{
+							if (PartData is BiologicalPart bio)
+							{
+								if (bio.function == BiologicalPartFunction.Mouth)
+								{
+									mcnt++;
+								}
+							}
+						}
+					}
+				}
+			}
+			catch (System.Exception e) { }
+			FemaleMouthCount = fcnt;
+			MaleMouthCount = mcnt;
+			yield return new WaitForSeconds(1);
+		}
 	}
 
 	public bool IsDimorphic()
@@ -380,6 +471,8 @@ public class PartManager : MonoBehaviour
 
 	public void OnDestroy()
 	{
+		StopAllCoroutines();
+
 		if (this == PlayerManager.Player)
 			PlayerManager.UnregisterEditor();
 	}

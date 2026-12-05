@@ -1087,6 +1087,7 @@ Application.platform == RuntimePlatform.WindowsEditor || Application.platform ==
 			}
 		}
 
+
 		[ConsoleCommand(Name = "!editarmic")]
 		public static void EditMicrobeCommand()
 		{
@@ -1104,13 +1105,17 @@ Application.platform == RuntimePlatform.WindowsEditor || Application.platform ==
 
 		}
 
-		public static void EditMicrobe()
+		public static void EditMicrobe(bool failifNosave = false)
 		{
-			if (!Saver.HasLoadedAnySave())
+			if (!Saver.HasLoadedAnySave() && !failifNosave)
 			{
 				CrossScenePackageSender Mailman = CrossScenePackageSender.Instance;//No  puedo cambiar esos nombres de destinatario de MC yMain Camera CS por que el cartero No tiene codigo postal solo nombre de destinatario :(
 				Mailman.SendTypedPackage("EnterEdit", "CellSaver", false, new string[2] { nameof(Boolean), "LodStg" }); //avisarle a cellsaver QUE AL GUARDAR NO ENTRAREMOS AL ESTADIO CELULA DIGO MICROBIO
 				LoadWithLoadingScreen.LoadScene(1, Stages.Microbe); // Microbe Editor
+				return;
+			} else if (!Saver.HasLoadedAnySave() && failifNosave)
+			{
+				Debug.LogError("No hay partida cargada en Saver y se ha solicitado fallar si no hay guardado");
 				return;
 			}
 			if (Saver.TryToLoadLastMicrobeRevision(Saver.CurrentSaveName, out var data)) //por error usaba el nombre de microbio no del archivo de guardado(eso es SHA) el nombre del microbio es lo que sea que escribio el Jugador;

@@ -1690,7 +1690,7 @@ namespace SerializableTypes.Space
 	public static class BinaryGalaxySerializer
 	{
 		const string MAGIC = "EGAL"; // magic header
-		const int FORMAT_VERSION = 2;
+		const int FORMAT_VERSION = 3;
 
 		#region Public API
 

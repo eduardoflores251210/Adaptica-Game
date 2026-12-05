@@ -247,7 +247,7 @@ MusicVolumeTextTag.gameObject.name
 	{
 		Resolution res = resolutions[index];
 		Screen.SetResolution(res.width, res.height, Screen.fullScreen);
-		
+
 		PlayerPrefs.SetInt("ResolutionIndex", index);
 		PlayerPrefs.Save();
 
@@ -258,7 +258,7 @@ MusicVolumeTextTag.gameObject.name
 	{
 		CAKER++;
 		//los numeros son temporales pueden aumentar
-		if (CAKER >= 5 && CAKER < 10) 
+		if (CAKER >= 5 && CAKER < 10)
 		{
 			Console.Instance.ForceOn();
 			string MSG = LocalizationSettings.StringDatabase.GetLocalizedString(
